@@ -1,3 +1,5 @@
+import random
+
 TR_TO_ASCII = str.maketrans({
     "ç": "c", "Ç": "C",
     "ğ": "g", "Ğ": "G",
@@ -7,18 +9,70 @@ TR_TO_ASCII = str.maketrans({
     "ü": "u", "Ü": "U",
 })
 
+# Türkçe Q klavyede sık karıştırılan komşu tuşlar (kısa ve okunur alt küme)
+KEYBOARD_NEIGHBORS = {
+    "a": "sq", "b": "vn", "c": "xv", "ç": "ö", "d": "sf",
+    "e": "wr", "f": "dg", "g": "fh", "ğ": "ü", "h": "gj",
+    "ı": "uo", "i": "şo", "j": "hk", "k": "jl", "l": "kş",
+    "m": "n",  "n": "bm", "o": "ıp", "ö": "mç", "p": "oğ",
+    "r": "et", "s": "ad", "ş": "li", "t": "ry", "u": "yı",
+    "ü": "ğp", "v": "cb", "y": "tu", "z": "x",
+}
+
 
 def add_ascii_noise(text: str) -> str:
     """Türkçe özel karakterleri İngilizce (ASCII) karşılıklarına çevirir."""
     return text.translate(TR_TO_ASCII)
 
 
+def _corrupt_word(word: str, rng: random.Random) -> str:
+    """Tek bir kelimeye 3 hata türünden birini (komşu tuş, silme, yer değiştirme) uygular."""
+    if len(word) < 3:
+        return word
+
+    op = rng.choice(["neighbor", "delete", "swap"])
+    idx = rng.randrange(len(word))
+    ch = word[idx]
+
+    if op == "neighbor" and ch.lower() in KEYBOARD_NEIGHBORS:
+        rep = rng.choice(KEYBOARD_NEIGHBORS[ch.lower()])
+        return word[:idx] + (rep.upper() if ch.isupper() else rep) + word[idx + 1:]
+    if op == "delete":
+        return word[:idx] + word[idx + 1:]
+    # swap (yan yana iki harfin yerini değiştir)
+    swap_idx = idx if idx < len(word) - 1 else idx - 1
+    return (
+        word[:swap_idx]
+        + word[swap_idx + 1]
+        + word[swap_idx]
+        + word[swap_idx + 2:]
+    )
+
+
+def add_typo_noise(text: str, ratio: float = 0.20, seed: int = 42) -> str:
+    """Kelimelerin yaklaşık %ratio kadarına klavye/yazım hatası ekler."""
+    rng = random.Random(seed)
+    words = text.split()
+    eligible = [i for i, w in enumerate(words) if len(w) >= 3]
+    if not eligible:
+        return text
+
+    count = max(1, round(len(words) * ratio))
+    chosen = rng.sample(eligible, k=min(count, len(eligible)))
+
+    for i in chosen:
+        words[i] = _corrupt_word(words[i], rng)
+
+    return " ".join(words)
+
+
 if __name__ == "__main__":
-    samples = [
-        "bu hafta beni sabah beşte uyandır",
-        "İstanbul'da ışıkları kapat",
-        "Çiğdem öğretmene şemsiye götür",
-    ]
-    for s in samples:
+    import pandas as pd
+
+    df = pd.read_parquet("data/raw/massive_tr_test.parquet")
+    samples = df["utt"].sample(5, random_state=7).tolist()
+
+    for i, s in enumerate(samples):
         print(f"Temiz : {s}")
-        print(f"Bozuk : {add_ascii_noise(s)}\n")
+        print(f"ASCII : {add_ascii_noise(s)}")
+        print(f"Typo  : {add_typo_noise(s, ratio=0.20, seed=42 + i)}\n")
