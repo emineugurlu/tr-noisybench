@@ -88,6 +88,62 @@ def add_spacing_noise(text: str, ratio: float = 0.20, seed: int = 42) -> str:
 
     return " ".join(words)
 
+CASUAL_MAP = {
+    "bir": "bi",
+    "değil": "diil",
+    "tamam": "tmm",
+    "teşekkür": "tşk",
+    "teşekkürler": "tşk",
+    "lütfen": "ltfn",
+    "merhaba": "mrb",
+    "selam": "slm",
+    "haber": "hbr",
+    "nerede": "nerde",
+    "burada": "burda",
+    "orada": "orda",
+    "sonra": "snra",
+    "şimdi": "smd",
+    "yarın": "yrn",
+    "hafta": "hft",
+    "haftasonu": "hftsonu",
+    "mesaj": "msj",
+    "nasıl": "nsl",
+    "çünkü": "cnku",
+    "nedir": "ne dir",
+    "beni": "bn",
+    "bana": "bna",
+    "fiyatı": "fyt",
+}
+
+VOWELS = set("aeıioöuüAEIİOÖUÜ")
+
+
+def add_casual_noise(text: str, seed: int = 42) -> str:
+    """Günlük mesaj kısaltmaları ekler; eşleşme yoksa tek bir kelimede harf yutar veya uzatır."""
+    rng = random.Random(seed)
+    words = text.split()
+    changed = False
+
+    for i, w in enumerate(words):
+        key = w.lower()
+        if key in CASUAL_MAP:
+            words[i] = CASUAL_MAP[key]
+            changed = True
+
+    if not changed:
+        long_words = [i for i, w in enumerate(words) if len(w) >= 4]
+        if long_words:
+            i = rng.choice(long_words)
+            word = words[i]
+            vowel_idxs = [j for j, ch in enumerate(word) if 0 < j < len(word) - 1 and ch in VOWELS]
+            if vowel_idxs and rng.random() < 0.6:
+                j = rng.choice(vowel_idxs)
+                words[i] = word[:j] + word[j + 1:]
+            else:
+                words[i] = word + word[-1] * 2
+
+    return " ".join(words)
+
 if __name__ == "__main__":
     import pandas as pd
 
@@ -95,7 +151,8 @@ if __name__ == "__main__":
     samples = df["utt"].sample(5, random_state=7).tolist()
 
     for i, s in enumerate(samples):
-       print(f"Temiz : {s}")
-       print(f"ASCII : {add_ascii_noise(s)}")
-       print(f"Typo  : {add_typo_noise(s, ratio=0.20, seed=42 + i)}")
-       print(f"Space : {add_spacing_noise(s, ratio=0.20, seed=42 + i)}\n")
+        print(f"Temiz  : {s}")
+        print(f"ASCII  : {add_ascii_noise(s)}")
+        print(f"Typo   : {add_typo_noise(s, ratio=0.20, seed=42 + i)}")
+        print(f"Space  : {add_spacing_noise(s, ratio=0.20, seed=42 + i)}")
+        print(f"Casual : {add_casual_noise(s, seed=42 + i)}\n")
