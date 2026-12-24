@@ -1,0 +1,143 @@
+"""Unit tests for all 11 TR-NoisyBench noise functions in src/noise.py."""
+
+from __future__ import annotations
+
+import random
+
+import pytest
+
+from src.noise import (
+    add_ascii_noise,
+    add_case_noise,
+    add_casual_noise,
+    add_deletion_noise,
+    add_duplication_noise,
+    add_keyboard_noise,
+    add_punctuation_noise,
+    add_spacing_noise,
+    add_transposition_noise,
+    add_turkish_char_noise,
+    add_typo_noise,
+)
+
+ALL_FUNCTIONS = [
+    add_ascii_noise,
+    add_typo_noise,
+    add_spacing_noise,
+    add_casual_noise,
+    add_keyboard_noise,
+    add_deletion_noise,
+    add_duplication_noise,
+    add_transposition_noise,
+    add_punctuation_noise,
+    add_case_noise,
+    add_turkish_char_noise,
+]
+
+NORMAL_TEXT = "Lütfen yarın sabah saat beşte İstanbul için alarm kur, teşekkürler!"
+TR_TEXT = "Çiğdem öğretmene İstanbul'dan ışıklı şemsiye götür."
+SINGLE_WORD = "merhaba"
+
+
+@pytest.mark.parametrize("fn", ALL_FUNCTIONS)
+def test_empty_and_whitespace(fn):
+    assert fn("") == ""
+    assert fn("   ") == "   "
+
+
+@pytest.mark.parametrize("fn", ALL_FUNCTIONS)
+def test_ratio_zero_returns_unchanged(fn):
+    assert fn(NORMAL_TEXT, ratio=0.0, seed=42) == NORMAL_TEXT
+    assert fn(TR_TEXT, ratio=0.0, seed=42) == TR_TEXT
+    assert fn(SINGLE_WORD, ratio=0.0, seed=42) == SINGLE_WORD
+
+
+@pytest.mark.parametrize("fn", ALL_FUNCTIONS)
+def test_ratio_one_changes_normal_text(fn):
+    noisy = fn(NORMAL_TEXT, ratio=1.0, seed=42)
+    assert isinstance(noisy, str)
+    assert noisy != NORMAL_TEXT
+
+
+@pytest.mark.parametrize("fn", ALL_FUNCTIONS)
+def test_single_word_is_safe(fn):
+    result = fn(SINGLE_WORD, ratio=1.0, seed=42)
+    assert isinstance(result, str)
+    assert len(result) > 0
+
+
+@pytest.mark.parametrize("fn", ALL_FUNCTIONS)
+def test_seed_reproducibility(fn):
+    out1 = fn(NORMAL_TEXT, ratio=0.5, seed=123)
+    out2 = fn(NORMAL_TEXT, ratio=0.5, seed=123)
+    assert out1 == out2
+
+
+@pytest.mark.parametrize("fn", ALL_FUNCTIONS)
+def test_shared_rng_reproducibility(fn):
+    out1 = fn(NORMAL_TEXT, ratio=0.5, rng=random.Random(99))
+    out2 = fn(NORMAL_TEXT, ratio=0.5, rng=random.Random(99))
+    assert out1 == out2
+
+
+@pytest.mark.parametrize("fn", ALL_FUNCTIONS)
+def test_invalid_ratio_raises(fn):
+    with pytest.raises(ValueError):
+        fn(NORMAL_TEXT, ratio=-0.1)
+    with pytest.raises(ValueError):
+        fn(NORMAL_TEXT, ratio=1.5)
+
+
+def test_turkish_ascii_folding():
+    assert add_ascii_noise("İstanbul'da ışıkları kapat", ratio=1.0) == "Istanbul'da isiklari kapat"
+    assert add_ascii_noise("ÇİĞDEM ÖŞÜ", ratio=1.0) == "CIGDEM OSU"
+
+
+def test_turkish_char_noise_bidirectional():
+    assert add_turkish_char_noise("ğşçöüıİ", ratio=1.0, seed=1) == "gscouiI"
+    assert add_turkish_char_noise("gscouiI", ratio=1.0, seed=1) == "ğşçöüıİ"
+
+
+def test_case_noise_preserves_turkish_i_rules():
+    noisy = add_case_noise("İstanbul ve ışık", ratio=1.0, seed=7)
+    assert "\u0307" not in noisy
+
+
+def test_casual_noise_known_abbreviations():
+    out = add_casual_noise("merhaba lütfen tamam teşekkürler", ratio=1.0, seed=1)
+    assert out == "mrb ltfn tmm tşk"
+
+
+def test_deletion_noise_shortens_words():
+    out = add_deletion_noise("merhaba dünya", ratio=1.0, seed=1)
+    assert len(out) == len("merhaba dünya") - 2
+
+
+def test_duplication_noise_lengthens_words():
+    out = add_duplication_noise("merhaba dünya", ratio=1.0, seed=1)
+    assert len(out) == len("merhaba dünya") + 2
+
+
+def test_transposition_noise_preserves_length():
+    out = add_transposition_noise("merhaba dünya", ratio=1.0, seed=1)
+    assert len(out) == len("merhaba dünya")
+    assert out != "merhaba dünya"
+
+
+def test_spacing_noise_handles_single_word_and_multi_word():
+    single = add_spacing_noise("istanbul", ratio=1.0, seed=3)
+    assert " " in single
+    multi = add_spacing_noise("yarın sabah erken kalk", ratio=1.0, seed=3)
+    assert isinstance(multi, str)
+    assert multi != "yarın sabah erken kalk"
+
+
+def test_punctuation_noise_on_plain_text():
+    out = add_punctuation_noise("yarın sabah gel", ratio=1.0, seed=5)
+    assert any(ch in out for ch in ".,!?;:")
+
+
+def test_punctuation_noise_preserves_turkish_letters():
+    out = add_punctuation_noise(TR_TEXT, ratio=1.0, seed=5)
+    assert "Çiğdem" in out
+    assert "şemsiye" in out
