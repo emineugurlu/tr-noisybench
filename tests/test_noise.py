@@ -141,3 +141,19 @@ def test_punctuation_noise_preserves_turkish_letters():
     out = add_punctuation_noise(TR_TEXT, ratio=1.0, seed=5)
     assert "Çiğdem" in out
     assert "şemsiye" in out
+WS_TEXT = "  merhaba   dünya\nsabah\tgel  "
+
+
+@pytest.mark.parametrize("fn", ALL_FUNCTIONS)
+def test_preserves_whitespace_newlines_and_tabs(fn):
+    out = fn(WS_TEXT, ratio=0.5, seed=42)
+    assert out.startswith("  ") and out.endswith("  ")
+    assert "\n" in out and "\t" in out
+    if fn is not add_spacing_noise:
+        assert "   " in out
+
+
+def test_spacing_noise_does_not_merge_across_newline_or_tab():
+    out = add_spacing_noise(WS_TEXT, ratio=1.0, seed=42)
+    assert out.startswith("  ") and out.endswith("  ")
+    assert "\n" in out and "\t" in out

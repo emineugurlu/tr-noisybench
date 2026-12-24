@@ -81,6 +81,7 @@ VOWELS: frozenset[str] = frozenset("aeıioöuüAEIİOÖUÜ")
 PUNCT_CHARS: tuple[str, ...] = (".", ",", "!", "?", ";", ":")
 _WORD_PUNCT_RE = re.compile(r"^([^\w]*)([\w']+)([^\w]*)$", re.UNICODE)
 _SENTENCE_END_PUNCT = frozenset(".!?")
+_WS_SPLIT_RE = re.compile(r"(\s+)")
 
 
 # ---------------------------------------------------------------------------
@@ -149,7 +150,15 @@ def _select_indices(
         return list(eligible)
     count = max(1, round(total_count * ratio))
     return rng.sample(eligible, k=min(count, len(eligible)))
+def _split_tokens_and_ws(text: str) -> tuple[list[str], list[int]]:
+    """Split text into alternating token and whitespace chunks.
 
+    Returns (parts, token_indices) so every original space, tab, and newline
+    can be preserved verbatim while transforms only touch word tokens.
+    """
+    parts = _WS_SPLIT_RE.split(text)
+    token_indices = [i for i, p in enumerate(parts) if p and not p.isspace()]
+    return parts, token_indices
 
 def _apply_to_words(
     text: str,
@@ -163,7 +172,17 @@ def _apply_to_words(
     if not text or not text.strip() or ratio == 0.0:
         return text
 
-    tokens = text.split()
+    parts, token_indices = _split_tokens_and_ws(text)
+    tokens = [parts[i] for i in token_indices]
+    parsed = [_split_word_punct(tok) for tok in tokens]
+    eligible = [i for i, (_, core, _) in enumerate(parsed) if is_eligible(core)]
+    chosen = _select_indices(eligible, len(tokens), ratio, rng)
+
+    for i in chosen:
+        lead, core, trail = parsed[i]
+        parts[token_indices[i]] = f"{lead}{transform(core, rng)}{trail}"
+
+    return "".join(parts)
     parsed = [_split_word_punct(tok) for tok in tokens]
     eligible = [i for i, (_, core, _) in enumerate(parsed) if is_eligible(core)]
     chosen = _select_indices(eligible, len(tokens), ratio, rng)
@@ -310,42 +329,56 @@ def add_spacing_noise(
         return text
 
     gen = _get_rng(seed, rng)
-    words = text.split()
-    if not words:
+    parts, token_indices = _split_tokens_and_ws(text)
+    if not token_indices:
         return text
 
     # Single-word input can only be split if it is long enough.
-    if len(words) == 1:
-        word = words[0]
+    if len(token_indices) == 1:
+        idx = token_indices[0]
+        word = parts[idx]
         if len(word) >= 4:
             cut = gen.randrange(2, len(word) - 1)
-            return f"{word[:cut]} {word[cut:]}"
+            parts[idx] = f"{word[:cut]} {word[cut:]}"
+            return "".join(parts)
         return text
 
-    ops_count = len(words) if ratio >= 1.0 else max(1, round(len(words) * ratio))
+    ops_count = len(token_indices) if ratio >= 1.0 else max(1, round(len(token_indices) * ratio))
 
     for _ in range(ops_count):
-        long_enough = [i for i, w in enumerate(words) if len(w) >= 5]
-        can_merge = len(words) >= 2
-        if long_enough and can_merge:
+        # Only merge adjacent words separated by plain spaces (never across \n or \t).
+        mergeable = [
+            k for k in range(len(token_indices) - 1)
+            if "\n" not in "".join(parts[token_indices[k] + 1 : token_indices[k + 1]])
+            and "\t" not in "".join(parts[token_indices[k] + 1 : token_indices[k + 1]])
+        ]
+        long_enough = [k for k, idx in enumerate(token_indices) if len(parts[idx]) >= 5]
+
+        if long_enough and mergeable:
             op = gen.choice(["merge", "split"])
         elif long_enough:
             op = "split"
-        elif can_merge:
+        elif mergeable:
             op = "merge"
         else:
             break
 
         if op == "merge":
-            i = gen.randrange(len(words) - 1)
-            words[i] = words[i] + words[i + 1]
-            del words[i + 1]
+            k = gen.choice(mergeable)
+            left_idx = token_indices[k]
+            right_idx = token_indices[k + 1]
+            parts[left_idx] = parts[left_idx] + parts[right_idx]
+            del parts[left_idx + 1 : right_idx + 1]
+            token_indices = [i for i, p in enumerate(parts) if p and not p.isspace()]
         else:
-            i = gen.choice(long_enough)
-            cut = gen.randrange(2, len(words[i]) - 2)
-            words[i] = f"{words[i][:cut]} {words[i][cut:]}"
+            k = gen.choice(long_enough)
+            idx = token_indices[k]
+            word = parts[idx]
+            cut = gen.randrange(2, len(word) - 2)
+            parts[idx : idx + 1] = [word[:cut], " ", word[cut:]]
+            token_indices = [i for i, p in enumerate(parts) if p and not p.isspace()]
 
-    return " ".join(words)
+    return "".join(parts)
 
 
 def _casual_fallback(word: str, rng: random.Random) -> str:
@@ -380,7 +413,33 @@ def add_casual_noise(
         return text
 
     gen = _get_rng(seed, rng)
-    tokens = text.split()
+    parts, token_indices = _split_tokens_and_ws(text)
+    tokens = [parts[i] for i in token_indices]
+    parsed = [_split_word_punct(tok) for tok in tokens]
+
+    map_eligible = [i for i, (_, core, _) in enumerate(parsed) if _tr_lower(core) in CASUAL_MAP]
+    if map_eligible:
+        chosen = _select_indices(map_eligible, len(map_eligible), ratio, gen)
+        for i in chosen:
+            lead, core, trail = parsed[i]
+            replacement = _match_case(core, CASUAL_MAP[_tr_lower(core)])
+            parts[token_indices[i]] = f"{lead}{replacement}{trail}"
+        return "".join(parts)
+
+    # Fallback when no dictionary abbreviation matches.
+    long_eligible = [
+        i for i, (_, core, _) in enumerate(parsed)
+        if len(core) >= 4 and any(ch.isalpha() for ch in core)
+    ]
+    if not long_eligible:
+        return text
+
+    chosen = long_eligible if ratio >= 1.0 else _select_indices(long_eligible, len(tokens), ratio, gen)
+
+    for i in chosen:
+        lead, core, trail = parsed[i]
+        parts[token_indices[i]] = f"{lead}{_casual_fallback(core, gen)}{trail}"
+    return "".join(parts)
     parsed = [_split_word_punct(tok) for tok in tokens]
 
     map_eligible = [i for i, (_, core, _) in enumerate(parsed) if _tr_lower(core) in CASUAL_MAP]
@@ -511,7 +570,18 @@ def add_punctuation_noise(
                 out.append(ch * 2)
         return "".join(out)
 
-    tokens = text.split()
+    parts, token_indices = _split_tokens_and_ws(text)
+    tokens = [parts[i] for i in token_indices]
+    chosen_words = set(_select_indices(list(range(len(tokens))), len(tokens), ratio, gen))
+    if not chosen_words:
+        return text
+
+    for i in chosen_words:
+        if i == len(tokens) - 1:
+            parts[token_indices[i]] = tokens[i] + gen.choice(list(_SENTENCE_END_PUNCT))
+        else:
+            parts[token_indices[i]] = tokens[i] + gen.choice([",", ";", "."])
+    return "".join(parts)
     chosen_words = set(_select_indices(list(range(len(tokens))), len(tokens), ratio, gen))
     if not chosen_words:
         return text
