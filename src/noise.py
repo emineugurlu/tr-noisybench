@@ -65,6 +65,28 @@ def add_typo_noise(text: str, ratio: float = 0.20, seed: int = 42) -> str:
 
     return " ".join(words)
 
+def add_spacing_noise(text: str, ratio: float = 0.20, seed: int = 42) -> str:
+    """Kelimelerin bir kismini bitisik yazar ya da ortadan boler."""
+    rng = random.Random(seed)
+    words = text.split()
+    if len(words) < 2:
+        return text
+
+    count = max(1, round(len(words) * ratio))
+    for _ in range(count):
+        long_enough = [i for i, w in enumerate(words) if len(w) >= 5]
+        op = rng.choice(["merge", "split"]) if long_enough else "merge"
+
+        if op == "merge" and len(words) >= 2:
+            i = rng.randrange(len(words) - 1)
+            words[i] = words[i] + words[i + 1]
+            del words[i + 1]
+        elif op == "split" and long_enough:
+            i = rng.choice(long_enough)
+            cut = rng.randrange(2, len(words[i]) - 2)
+            words[i] = words[i][:cut] + " " + words[i][cut:]
+
+    return " ".join(words)
 
 if __name__ == "__main__":
     import pandas as pd
@@ -73,6 +95,7 @@ if __name__ == "__main__":
     samples = df["utt"].sample(5, random_state=7).tolist()
 
     for i, s in enumerate(samples):
-        print(f"Temiz : {s}")
-        print(f"ASCII : {add_ascii_noise(s)}")
-        print(f"Typo  : {add_typo_noise(s, ratio=0.20, seed=42 + i)}\n")
+       print(f"Temiz : {s}")
+       print(f"ASCII : {add_ascii_noise(s)}")
+       print(f"Typo  : {add_typo_noise(s, ratio=0.20, seed=42 + i)}")
+       print(f"Space : {add_spacing_noise(s, ratio=0.20, seed=42 + i)}\n")
