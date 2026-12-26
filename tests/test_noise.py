@@ -190,3 +190,8 @@ def test_punctuation_noise_plain_text_uses_only_commas_mid_sentence():
     assert "." not in middle
     assert ";" not in middle
     assert out[-1] in ".!?"
+
+def test_casual_fallback_elongates_vowel_not_consonant():
+    out = add_casual_noise("kapat", ratio=1.0, seed=0)
+    assert out == "kapaaat"
+    assert not out.endswith("ttt")
