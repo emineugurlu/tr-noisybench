@@ -184,15 +184,7 @@ def _apply_to_words(
         parts[token_indices[i]] = f"{lead}{transform(core, rng)}{trail}"
 
     return "".join(parts)
-    parsed = [_split_word_punct(tok) for tok in tokens]
-    eligible = [i for i, (_, core, _) in enumerate(parsed) if is_eligible(core)]
-    chosen = _select_indices(eligible, len(tokens), ratio, rng)
-
-    for i in chosen:
-        lead, core, trail = parsed[i]
-        tokens[i] = f"{lead}{transform(core, rng)}{trail}"
-
-    return " ".join(tokens)
+    
 
 
 def _apply_to_char_indices(
@@ -446,31 +438,7 @@ def add_casual_noise(
         lead, core, trail = parsed[i]
         parts[token_indices[i]] = f"{lead}{_casual_fallback(core, gen)}{trail}"
     return "".join(parts)
-    parsed = [_split_word_punct(tok) for tok in tokens]
-
-    map_eligible = [i for i, (_, core, _) in enumerate(parsed) if _tr_lower(core) in CASUAL_MAP]
-    if map_eligible:
-        chosen = _select_indices(map_eligible, len(map_eligible), ratio, gen)
-        for i in chosen:
-            lead, core, trail = parsed[i]
-            replacement = _match_case(core, CASUAL_MAP[_tr_lower(core)])
-            tokens[i] = f"{lead}{replacement}{trail}"
-        return " ".join(tokens)
-
-    # Fallback when no dictionary abbreviation matches.
-    long_eligible = [
-        i for i, (_, core, _) in enumerate(parsed)
-        if len(core) >= 4 and any(ch.isalpha() for ch in core)
-    ]
-    if not long_eligible:
-        return text
-
-    chosen = long_eligible if ratio >= 1.0 else _select_indices(long_eligible, len(long_eligible), ratio, gen)
-
-    for i in chosen:
-        lead, core, trail = parsed[i]
-        tokens[i] = f"{lead}{_casual_fallback(core, gen)}{trail}"
-    return " ".join(tokens)
+   
 
 
 # ---------------------------------------------------------------------------
