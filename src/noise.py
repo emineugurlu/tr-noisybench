@@ -117,9 +117,10 @@ def _tr_upper(text: str) -> str:
 
 
 def _match_case(original: str, replacement: str) -> str:
+    """Preserve uppercase/titlecase styling of `original` on `replacement`."""
     if not replacement:
         return replacement
-    """Preserve uppercase/titlecase styling of `original` on `replacement`."""
+    
     if original.isupper():
         return _tr_upper(replacement)
     if len(original) > 0 and original[0].isupper() and original[1:].islower():
