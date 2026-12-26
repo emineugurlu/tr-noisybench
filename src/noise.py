@@ -563,17 +563,7 @@ def add_punctuation_noise(
         else:
             parts[token_indices[i]] = tokens[i] + ","
     return "".join(parts)
-    chosen_words = set(_select_indices(list(range(len(tokens))), len(tokens), ratio, gen))
-    if not chosen_words:
-        return text
-
-    for i in chosen_words:
-        if i == len(tokens) - 1:
-            tokens[i] = tokens[i] + gen.choice(list(_SENTENCE_END_PUNCT))
-        else:
-            tokens[i] = tokens[i] + gen.choice([",", ";", "."])
-    return " ".join(tokens)
-
+    
 
 def add_case_noise(
     text: str,
