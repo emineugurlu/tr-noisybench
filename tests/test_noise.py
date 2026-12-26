@@ -176,3 +176,17 @@ def test_ratio_uses_eligible_words_not_all_tokens(fn):
     out_words = out.split()[-2:]
     changed = sum(o != n for o, n in zip(orig_words, out_words))
     assert changed == 1
+
+def test_punctuation_noise_treats_ellipsis_as_one_unit():
+    for seed in range(20):
+        out = add_punctuation_noise("tamam... yarın gelirim", ratio=1.0, seed=seed)
+        assert not any(bad in out for bad in ("..?", "..!", "..,", "..;"))
+
+
+def test_punctuation_noise_plain_text_uses_only_commas_mid_sentence():
+    out = add_punctuation_noise("yarın sabah erken gel", ratio=1.0, seed=5)
+    # Remove the final punctuation mark and check middle words.
+    middle = out[:-1]
+    assert "." not in middle
+    assert ";" not in middle
+    assert out[-1] in ".!?"

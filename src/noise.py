@@ -82,6 +82,7 @@ PUNCT_CHARS: tuple[str, ...] = (".", ",", "!", "?", ";", ":")
 _WORD_PUNCT_RE = re.compile(r"^([^\w]*)([\w']+)([^\w]*)$", re.UNICODE)
 _SENTENCE_END_PUNCT = frozenset(".!?")
 _WS_SPLIT_RE = re.compile(r"(\s+)")
+_PUNCT_SPAN_RE = re.compile(r"[.,!?;:]+")
 
 
 # ---------------------------------------------------------------------------
@@ -551,25 +552,32 @@ def add_punctuation_noise(
         return text
 
     gen = _get_rng(seed, rng)
-    punct_indices = [i for i, ch in enumerate(text) if ch in PUNCT_CHARS]
+    spans = list(_PUNCT_SPAN_RE.finditer(text))
 
-    if punct_indices:
-        chosen = set(_select_indices(punct_indices, len(punct_indices), ratio, gen))
+    if spans:
+        chosen = set(_select_indices(list(range(len(spans))), len(spans), ratio, gen))
         out: list[str] = []
-        for i, ch in enumerate(text):
-            if i not in chosen:
-                out.append(ch)
-                continue
-            op = gen.choice(["drop", "replace", "repeat"])
-            if op == "drop":
-                continue
-            if op == "replace":
-                alts = [p for p in PUNCT_CHARS if p != ch]
-                out.append(gen.choice(alts))
+        cursor = 0
+        for idx, match in enumerate(spans):
+            start, end = match.span()
+            out.append(text[cursor:start])
+            span_text = match.group(0)
+            if idx not in chosen:
+                out.append(span_text)
             else:
-                out.append(ch * 2)
+                op = gen.choice(["drop", "replace", "repeat"])
+                if op == "drop":
+                    pass
+                elif op == "replace":
+                    alts = [p for p in PUNCT_CHARS if p != span_text[-1]]
+                    out.append(gen.choice(alts))
+                else:
+                    out.append(span_text + span_text[-1])
+            cursor = end
+        out.append(text[cursor:])
         return "".join(out)
 
+    # No existing punctuation: add punctuation after selected words.
     parts, token_indices = _split_tokens_and_ws(text)
     tokens = [parts[i] for i in token_indices]
     chosen_words = set(_select_indices(list(range(len(tokens))), len(tokens), ratio, gen))
@@ -580,7 +588,7 @@ def add_punctuation_noise(
         if i == len(tokens) - 1:
             parts[token_indices[i]] = tokens[i] + gen.choice(list(_SENTENCE_END_PUNCT))
         else:
-            parts[token_indices[i]] = tokens[i] + gen.choice([",", ";", "."])
+            parts[token_indices[i]] = tokens[i] + ","
     return "".join(parts)
     chosen_words = set(_select_indices(list(range(len(tokens))), len(tokens), ratio, gen))
     if not chosen_words:
