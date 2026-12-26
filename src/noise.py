@@ -427,7 +427,7 @@ def add_casual_noise(
     seed: Optional[int] = 42,
     rng: Optional[random.Random] = None,
 ) -> str:
-    """Apply Turkish informal chat abbreviations; falls back to vowel drop/elongation.
+    """Apply Turkish informal chat abbreviations; falls back to vowel drop.
 
     Parameters:
         text: Input string.
