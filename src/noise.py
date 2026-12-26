@@ -410,20 +410,15 @@ def add_spacing_noise(
 
 
 def _casual_fallback(word: str, rng: random.Random) -> str:
-    """Shorten a word by dropping one inner vowel or elongating its last vowel."""
+    """Shorten a word by dropping one inner vowel (no character elongation)."""
     inner_vowels = [
         j for j, ch in enumerate(word)
         if 0 < j < len(word) - 1 and ch in VOWELS
     ]
-    if inner_vowels and rng.random() < 0.6:
-        j = rng.choice(inner_vowels)
-        return word[:j] + word[j + 1:]
-
-    all_vowels = [j for j, ch in enumerate(word) if ch in VOWELS]
-    if all_vowels:
-        last_v = all_vowels[-1]
-        return word[:last_v] + word[last_v] * 3 + word[last_v + 1:]
-    return word + word[-1] * 2
+    if not inner_vowels:
+        return word
+    j = rng.choice(inner_vowels)
+    return word[:j] + word[j + 1:]
 
 
 def add_casual_noise(

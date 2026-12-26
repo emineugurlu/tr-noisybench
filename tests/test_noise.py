@@ -195,10 +195,12 @@ def test_punctuation_noise_plain_text_uses_only_commas_mid_sentence():
     assert ";" not in middle
     assert out[-1] in ".!?"
 
-def test_casual_fallback_elongates_vowel_not_consonant():
-    out = add_casual_noise("kapat", ratio=1.0, seed=0)
-    assert out == "kapaaat"
-    assert not out.endswith("ttt")
+def test_casual_fallback_drops_inner_vowel_without_elongation():
+    for seed in range(20):
+        out = add_casual_noise("kapat", ratio=1.0, seed=seed)
+        assert len(out) < len("kapat")
+        assert "aaa" not in out
+        assert "ttt" not in out
 
 def test_delete_and_transpose_keep_digits_and_apostrophe():
     for seed in range(20):
