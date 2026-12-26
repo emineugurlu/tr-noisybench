@@ -117,6 +117,8 @@ def _tr_upper(text: str) -> str:
 
 
 def _match_case(original: str, replacement: str) -> str:
+    if not replacement:
+        return replacement
     """Preserve uppercase/titlecase styling of `original` on `replacement`."""
     if original.isupper():
         return _tr_upper(replacement)
@@ -208,7 +210,7 @@ def _apply_to_char_indices(
 def add_ascii_noise(
     text: str,
     ratio: float = 1.0,
-    seed: Optional[int] = None,
+    seed: Optional[int] = 42,
     rng: Optional[random.Random] = None,
 ) -> str:
     """Fold Turkish special characters (ç, ğ, ı, İ, ö, ş, ü) to ASCII equivalents.
@@ -243,11 +245,15 @@ def _keyboard_substitute(word: str, rng: random.Random) -> str:
 
 
 def _delete_char(word: str, rng: random.Random) -> str:
-    """Delete one character from a word of length >= 2."""
+    """Delete one alphabetic character from a word of length >= 2."""
     if len(word) < 2:
         return word
-    idx = rng.randrange(len(word))
+    candidates = [i for i, ch in enumerate(word) if ch.isalpha()]
+    if not candidates:
+        return word
+    idx = rng.choice(candidates)
     return word[:idx] + word[idx + 1:]
+    
 
 
 def _duplicate_char(word: str, rng: random.Random) -> str:
@@ -260,13 +266,17 @@ def _duplicate_char(word: str, rng: random.Random) -> str:
 
 
 def _transpose_chars(word: str, rng: random.Random) -> str:
-    """Swap two adjacent characters inside a word of length >= 2."""
+    """Swap two adjacent alphabetic characters inside a word."""
     if len(word) < 2:
         return word
-    diff_positions = [i for i in range(len(word) - 1) if word[i] != word[i + 1]]
-    swap_idx = rng.choice(diff_positions) if diff_positions else rng.randrange(len(word) - 1)
+    diff_letter_positions = [
+        i for i in range(len(word) - 1)
+        if word[i].isalpha() and word[i + 1].isalpha() and word[i] != word[i + 1]
+    ]
+    if not diff_letter_positions:
+        return word
+    swap_idx = rng.choice(diff_letter_positions)
     return word[:swap_idx] + word[swap_idx + 1] + word[swap_idx] + word[swap_idx + 2:]
-
 
 def _corrupt_word_typo(word: str, rng: random.Random) -> str:
     """Apply one random typo operation (keyboard, deletion, or transposition)."""
@@ -508,7 +518,10 @@ def add_transposition_noise(
         text,
         ratio,
         gen,
-        is_eligible=lambda w: len(w) >= 2 and len(set(w)) >= 2,
+        is_eligible=lambda w: any(
+            w[i].isalpha() and w[i + 1].isalpha() and w[i] != w[i + 1]
+            for i in range(len(w) - 1)
+        ),
         transform=_transpose_chars,
     )
 
@@ -585,7 +598,10 @@ def add_case_noise(
         if mode == "lower":
             return _tr_lower(word)
         chars = list(word)
-        idx = r.randrange(len(chars))
+        letter_indices = [i for i, ch in enumerate(chars) if ch.isalpha()]
+        if not letter_indices:
+            return word
+        idx = r.choice(letter_indices)
         ch = chars[idx]
         chars[idx] = _tr_lower(ch) if ch.isupper() else _tr_upper(ch)
         return "".join(chars)

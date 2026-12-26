@@ -195,3 +195,17 @@ def test_casual_fallback_elongates_vowel_not_consonant():
     out = add_casual_noise("kapat", ratio=1.0, seed=0)
     assert out == "kapaaat"
     assert not out.endswith("ttt")
+
+def test_delete_and_transpose_keep_digits_and_apostrophe():
+    for seed in range(20):
+        deleted = add_deletion_noise("7'de", ratio=1.0, seed=seed)
+        transposed = add_transposition_noise("7'de", ratio=1.0, seed=seed)
+        assert deleted.startswith("7'")
+        assert transposed.startswith("7'")
+
+
+def test_case_toggle_always_changes_letter_on_mixed_token():
+    for seed in range(20):
+        out = add_case_noise("7'De", ratio=1.0, seed=seed)
+        assert out != "7'De"
+        assert out.startswith("7'")
