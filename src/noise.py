@@ -176,7 +176,7 @@ def _apply_to_words(
     tokens = [parts[i] for i in token_indices]
     parsed = [_split_word_punct(tok) for tok in tokens]
     eligible = [i for i, (_, core, _) in enumerate(parsed) if is_eligible(core)]
-    chosen = _select_indices(eligible, len(tokens), ratio, rng)
+    chosen = _select_indices(eligible, len(eligible), ratio, rng)
 
     for i in chosen:
         lead, core, trail = parsed[i]
@@ -459,7 +459,7 @@ def add_casual_noise(
     if not long_eligible:
         return text
 
-    chosen = long_eligible if ratio >= 1.0 else _select_indices(long_eligible, len(tokens), ratio, gen)
+    chosen = long_eligible if ratio >= 1.0 else _select_indices(long_eligible, len(long_eligible), ratio, gen)
 
     for i in chosen:
         lead, core, trail = parsed[i]

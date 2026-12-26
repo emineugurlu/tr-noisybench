@@ -157,3 +157,22 @@ def test_spacing_noise_does_not_merge_across_newline_or_tab():
     out = add_spacing_noise(WS_TEXT, ratio=1.0, seed=42)
     assert out.startswith("  ") and out.endswith("  ")
     assert "\n" in out and "\t" in out
+
+@pytest.mark.parametrize(
+    "fn",
+    [
+        add_typo_noise,
+        add_keyboard_noise,
+        add_deletion_noise,
+        add_duplication_noise,
+        add_transposition_noise,
+        add_case_noise,
+    ],
+)
+def test_ratio_uses_eligible_words_not_all_tokens(fn):
+    text = "1 2 3 4 5 6 7 8 merhaba dünya"
+    out = fn(text, ratio=0.20, seed=42)
+    orig_words = text.split()[-2:]
+    out_words = out.split()[-2:]
+    changed = sum(o != n for o, n in zip(orig_words, out_words))
+    assert changed == 1
