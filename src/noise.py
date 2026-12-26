@@ -42,14 +42,42 @@ _TR_LOWER_MAP = str.maketrans({"İ": "i", "I": "ı"})
 _TR_UPPER_MAP = str.maketrans({"i": "İ", "ı": "I"})
 
 # Turkish Q keyboard neighbor keys (lowercase).
+# Turkish Q keyboard neighbors: horizontal + directly above/below, symmetric (32 keys).
 KEYBOARD_NEIGHBORS: dict[str, str] = {
-    "a": "sq", "b": "vn", "c": "xv", "ç": "ö", "d": "sf",
-    "e": "wr", "f": "dg", "g": "fh", "ğ": "ü", "h": "gj",
-    "ı": "uo", "i": "şo", "j": "hk", "k": "jl", "l": "kş",
-    "m": "n",  "n": "bm", "o": "ıp", "ö": "mç", "p": "oğ",
-    "r": "et", "s": "ad", "ş": "li", "t": "ry", "u": "yı",
-    "ü": "ğp", "v": "cb", "y": "tu", "z": "x",
+    "a": "qswz",
+    "b": "ghnv",
+    "c": "dfvx",
+    "d": "cefrsx",
+    "e": "drsw",
+    "f": "cdgrtv",
+    "g": "bfhtvy",
+    "h": "bgjnuy",
+    "i": "üğş",
+    "j": "hkmnuı",
+    "k": "jlmoöı",
+    "l": "kopçöş",
+    "m": "jknö",
+    "n": "bhjm",
+    "o": "klpı",
+    "p": "loğş",
+    "q": "aw",
+    "r": "deft",
+    "s": "adewxz",
+    "t": "fgry",
+    "u": "hjyı",
+    "v": "bcfg",
+    "w": "aeqs",
+    "x": "cdsz",
+    "y": "ghtu",
+    "z": "asx",
+    "ç": "löş",
+    "ö": "klmç",
+    "ü": "iğ",
+    "ğ": "ipüş",
+    "ı": "jkou",
+    "ş": "ilpçğ",
 }
+
 
 CASUAL_MAP: dict[str, str] = {
     "bir": "bi",
@@ -65,16 +93,12 @@ CASUAL_MAP: dict[str, str] = {
     "burada": "burda",
     "orada": "orda",
     "sonra": "snra",
-    "şimdi": "smd",
+    "şimdi": "şmdi",
     "yarın": "yrn",
     "hafta": "hft",
-    "haftasonu": "hftsonu",
     "mesaj": "msj",
     "nasıl": "nsl",
-    "çünkü": "cnku",
-    "beni": "bn",
     "bana": "bna",
-    "fiyatı": "fyt",
 }
 
 VOWELS: frozenset[str] = frozenset("aeıioöuüAEIİOÖUÜ")

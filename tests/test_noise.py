@@ -1,5 +1,6 @@
 """Unit tests for all 11 TR-NoisyBench noise functions in src/noise.py."""
 
+
 from __future__ import annotations
 
 import random
@@ -7,6 +8,8 @@ import random
 import pytest
 
 from src.noise import (
+    CASUAL_MAP,
+    KEYBOARD_NEIGHBORS,
     add_ascii_noise,
     add_case_noise,
     add_casual_noise,
@@ -18,6 +21,7 @@ from src.noise import (
     add_transposition_noise,
     add_turkish_char_noise,
     add_typo_noise,
+    
 )
 
 ALL_FUNCTIONS = [
@@ -209,3 +213,15 @@ def test_case_toggle_always_changes_letter_on_mixed_token():
         out = add_case_noise("7'De", ratio=1.0, seed=seed)
         assert out != "7'De"
         assert out.startswith("7'")
+def test_keyboard_neighbors_is_symmetric():
+    for key, nbs in KEYBOARD_NEIGHBORS.items():
+        for nb in nbs:
+            assert key in KEYBOARD_NEIGHBORS[nb], f"{key} <-> {nb} simetrik degil"
+
+
+def test_casual_map_cleaned_entries():
+    assert "çünkü" not in CASUAL_MAP
+    assert "beni" not in CASUAL_MAP
+    assert "fiyatı" not in CASUAL_MAP
+    assert "haftasonu" not in CASUAL_MAP
+    assert CASUAL_MAP["şimdi"].startswith("ş")
