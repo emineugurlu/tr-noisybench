@@ -128,6 +128,13 @@ def call_model(
                 print(f"  [429 limit] {wait_s:.1f} sn beklenip tekrar denenecek...")
                 time.sleep(wait_s)
                 continue
+                if wait_s > 60:
+                    raise RuntimeError(
+                        f"HTTP 429: Gunluk/uzun limit ({wait_s:.0f} sn bekleme istendi)."
+                    )
+                print(f"  [429 limit] {wait_s:.1f} sn beklenip tekrar denenecek...")
+                time.sleep(wait_s)
+                continue
             raise RuntimeError(f"HTTP {e.code}: {body[:300]}") from e
     raise RuntimeError("Maksimum tekrar sayisina ulasildi.")
 
