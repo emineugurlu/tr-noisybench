@@ -171,9 +171,13 @@ def main() -> None:
     system_prompt = build_system_prompt(intents, slot_names)
 
     if args.limit > 0:
+        if args.limit % 5 != 0:
+            raise SystemExit(
+                f"--limit 5'in katı olmalı (ör. 5, 10, 20). Girilen: {args.limit}"
+            )
         all_ids = sorted({int(r["id"]) for r in rows})
         random.Random(42).shuffle(all_ids)
-        n_groups = max(1, args.limit // 5)
+        n_groups = args.limit // 5
         chosen_ids = set(all_ids[:n_groups])
         rows = [r for r in rows if int(r["id"]) in chosen_ids]
 
