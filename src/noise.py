@@ -462,7 +462,7 @@ def add_casual_noise(
     if not long_eligible:
         return text
 
-    chosen = long_eligible if ratio >= 1.0 else _select_indices(long_eligible, len(tokens), ratio, gen)
+    chosen = long_eligible if ratio >= 1.0 else _select_indices(long_eligible, len(long_eligible), ratio, gen)
 
     for i in chosen:
         lead, core, trail = parsed[i]
