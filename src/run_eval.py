@@ -9,6 +9,7 @@ import re
 import time
 import urllib.error
 import urllib.request
+import random
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -31,9 +32,10 @@ PROVIDERS = {
 JSON_BLOCK_RE = re.compile(r"\{.*\}", re.DOTALL)
 
 
-def build_system_prompt(intents: list[str]) -> str:
-    """Create a deterministic Turkish prompt listing all allowed V1 intents."""
+def build_system_prompt(intents: list[str], slot_names: list[str]) -> str:
+    """Create a deterministic Turkish prompt listing all allowed intents and slot names."""
     intent_list = ", ".join(intents)
+    slot_list = ", ".join(slot_names)
     return (
         "Sen bir Türkçe niyet sınıflandırma ve bilgi çıkarma (slot extraction) asistanısın.\n"
         "Sana verilen Türkçe kullanıcı cümlesini analiz et ve YALNIZCA geçerli bir JSON nesnesi döndür.\n"
@@ -43,6 +45,8 @@ def build_system_prompt(intents: list[str]) -> str:
         "Kurallar:\n"
         "- intent değeri yalnızca şu listeden biri olmalı:\n"
         f"{intent_list}\n"
+        "- slots anahtarları yalnızca şu listeden olmalı:\n"
+        f"{slot_list}\n"
         "- Cümlede çıkarılacak bilgi yoksa slots alanı {} olsun.\n"
         "- slot değerlerini cümlede geçtiği hâliyle yaz."
     )
@@ -158,10 +162,15 @@ def main() -> None:
         if line.strip()
     ]
     intents = sorted({r["intent"] for r in rows})
-    system_prompt = build_system_prompt(intents)
+    slot_names = sorted({k for r in rows for k in r.get("slots", {}).keys()})
+    system_prompt = build_system_prompt(intents, slot_names)
 
     if args.limit > 0:
-        rows = rows[: args.limit]
+        all_ids = sorted({int(r["id"]) for r in rows})
+        random.Random(42).shuffle(all_ids)
+        n_groups = max(1, args.limit // 5)
+        chosen_ids = set(all_ids[:n_groups])
+        rows = [r for r in rows if int(r["id"]) in chosen_ids]
 
     safe_model = re.sub(r"[^a-zA-Z0-9._-]+", "_", args.model)
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
