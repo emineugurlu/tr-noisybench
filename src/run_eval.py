@@ -108,8 +108,15 @@ def call_model(
         except urllib.error.HTTPError as e:
             body = e.read().decode("utf-8", errors="replace")
             if e.code == 429 and attempt < max_retries - 1:
-                wait_s = 10 * (attempt + 1)
-                print(f"  [429 limit] {wait_s} sn beklenip tekrar denenecek...")
+                retry_after = e.headers.get("Retry-After")
+                if retry_after:
+                    try:
+                        wait_s = float(retry_after) + 1.0
+                    except ValueError:
+                        wait_s = 10 * (attempt + 1)
+                else:
+                    wait_s = 10 * (attempt + 1)
+                print(f"  [429 limit] {wait_s:.1f} sn beklenip tekrar denenecek...")
                 time.sleep(wait_s)
                 continue
             raise RuntimeError(f"HTTP {e.code}: {body[:300]}") from e
