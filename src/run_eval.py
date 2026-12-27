@@ -33,22 +33,27 @@ JSON_BLOCK_RE = re.compile(r"\{.*\}", re.DOTALL)
 
 
 def build_system_prompt(intents: list[str], slot_names: list[str]) -> str:
-    """Create a deterministic Turkish prompt listing all allowed intents and slot names."""
+    """Create a deterministic Turkish prompt matching TR-NoisyBench V1 slot rules."""
     intent_list = ", ".join(intents)
     slot_list = ", ".join(slot_names)
     return (
         "Sen bir Türkçe niyet sınıflandırma ve bilgi çıkarma (slot extraction) asistanısın.\n"
-        "Sana verilen Türkçe kullanıcı cümlesini analiz et ve YALNIZCA geçerli bir JSON nesnesi döndür.\n"
+        "Verilen Türkçe cümleyi analiz et ve YALNIZCA geçerli bir JSON nesnesi döndür.\n"
         "Açıklama, selamlama veya markdown kod bloğu (```) yazma.\n\n"
         "JSON formatı:\n"
         '{"intent": "<niyet_adi>", "slots": {"<slot_adi>": ["<deger>"]}}\n\n'
         "Kurallar:\n"
-        "- intent değeri yalnızca şu listeden biri olmalı:\n"
-        f"{intent_list}\n"
-        "- slots anahtarları yalnızca şu listeden olmalı:\n"
-        f"{slot_list}\n"
-        "- Cümlede çıkarılacak bilgi yoksa slots alanı {} olsun.\n"
-        "- slot değerlerini cümlede geçtiği hâliyle yaz."
+        f"- intent yalnızca şu listeden biri olmalı: {intent_list}\n"
+        f"- slots anahtarları yalnızca şu listeden biri olmalı: {slot_list}\n"
+        "- Çıkarılacak bilgi yoksa slots değeri {} olsun.\n"
+        "- Slot değerlerini çıkarırken:\n"
+        "  1) Türkçe karakter hatalarını düzelt (ör. yarin -> yarın).\n"
+        "  2) Yazım hatalarını düzelt (ör. bşte -> beşte).\n"
+        "  3) Bozulmuş kelime boşluklarını düzelt (ör. saatbeşte -> saat beşte).\n"
+        "  4) Tarihleri ve saatleri başka formata (ISO, 05:00 vb.) dönüştürme.\n"
+        "  5) Yazıyla verilen sayıları rakama çevirme (ör. beş -> beş).\n"
+        "  6) Türkçe ekleri atma.\n"
+        "  7) Slotun anlamını değiştirme."
     )
 
 
