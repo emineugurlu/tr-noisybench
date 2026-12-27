@@ -23,7 +23,7 @@ DETACHED_SUFFIXES = frozenset({
     "um", "üm", "ım", "im",
     "umu", "ümü", "ımı", "imi",
     "unu", "ünü", "ını", "ini",
-    "su", "sü", "sı", "si",
+    "sü", "sı", "si",
     "nun", "nün", "nın", "nin",
     "lar", "ler",
 })

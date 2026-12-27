@@ -21,7 +21,7 @@ NOISE_CONFIGS = [
     ("ascii", add_ascii_noise, 1.0),
     ("typo", add_typo_noise, 0.20),
     ("spacing", add_spacing_noise, 0.20),
-    ("casual", add_casual_noise, 1.0),
+    ("casual", add_casual_noise, 0.20),
 ]
 
 

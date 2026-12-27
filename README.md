@@ -7,5 +7,5 @@ A robustness benchmark measuring how Turkish-specific text noise (ASCII folding,
 
 ## Design Notes
 
-- **Dataset sampling (`src/sample.py`):** Selects 300 clean, intent-balanced utterances (`58` of `60` intents represented; `cooking_query` and `general_greet` are excluded after the `>= 3`-word and detached Turkish suffix filters) from `AmazonScience/massive` (`tr-TR`, `test` split).
+-- **Dataset sampling (`src/sample.py`):** Selects 300 intent-balanced utterances (`58` of `60` intents represented; `cooking_query` and `general_greet` are excluded) from `AmazonScience/massive` (`tr-TR`, `test` split). To avoid pre-existing dataset noise rather than cherry-picking easy sentences, only utterances with `< 3` words or unambiguously detached Turkish suffix artifacts (e.g., `"koridor u"`, `"uçuş um"`, `"alarm ımı"`) are excluded.
 - **Keyboard neighbors (`KEYBOARD_NEIGHBORS`):** Models the standard Turkish Q keyboard with **32 keys** (29 Turkish letters + `q`, `w`, `x`), including both horizontal and directly above/below adjacent keys, verified to be **100% symmetric**.
