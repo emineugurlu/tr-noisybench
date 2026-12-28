@@ -54,10 +54,11 @@ For this reason, V1 focuses on paired relative drops (`noisy - clean`) under a f
 - **Unchanged rows:** `ascii` noise changes 275 / 300 utterances (25 contain no Turkish diacritics), `spacing` changes 298 / 300, and `casual` changes 295 / 300. Every row in `noisy_v1.jsonl` stores a `changed` boolean so `src/score.py` can report scores both overall and on changed-only subsets.
 - **Multiple comparisons & sample size:** Running multiple paired McNemar tests across models and variants inflates false-positive risk; Holm-Bonferroni correction (`p_holm`) is applied in `src/stats.py`. Non-significant results indicate insufficient evidence at the current sample size, not proof of zero noise effect.
 
-## References
+## Related Work
 
-- **MASSIVE:** `AmazonScience/massive` (`tr-TR`, CC BY 4.0)
-- **TurkBench:** `arXiv:2601.07020`
-- **WikiTypo:** `arXiv:2501.08322`
-- **MulTypo:** `arXiv:2510.09536`
-- **Bin Wang et al.:** *Resilience of Large Language Models for Noisy Instructions* (I2R / CFAR, A*STAR)
+Related benchmarks and studies on Turkish LLM evaluation and noise robustness (not directly used as code dependencies):
+
+- **TurkBench:** Toraman et al., *TurkBench: A Benchmark for Evaluating Turkish Large Language Models*, EACL 2026 SIGTURK — [arXiv:2601.07020](https://arxiv.org/abs/2601.07020)
+- **WikiTypo:** Aliakbarzadeh, Flek & Karimi, *Exploring Robustness of Multilingual LLMs on Real-World Noisy Data* (2025) — [arXiv:2501.08322](https://arxiv.org/abs/2501.08322)
+- **MulTypo:** Zhao et al., *Evaluating Robustness of Large Language Models Against Multilingual Typographical Errors*, ACL 2026 — [arXiv:2510.09536](https://arxiv.org/abs/2510.09536)
+- **Noisy Instructions:** Wang et al., *Resilience of Large Language Models for Noisy Instructions*, Findings of EMNLP 2024 — [ACL Anthology](https://aclanthology.org/2024.findings-emnlp.697/) / [arXiv:2404.09754](https://arxiv.org/abs/2404.09754)
