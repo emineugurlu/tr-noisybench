@@ -1,4 +1,4 @@
-"""Exact McNemar paired significance tests for TR-NoisyBench results.
+"""Exact McNemar paired significance tests with Holm-Bonferroni correction.
 
 Compares each noisy variant (ascii, typo, spacing, casual) against the
 matched clean baseline on the exact same utterance IDs, without requiring
@@ -25,6 +25,21 @@ def mcnemar_exact_p(clean_only: int, noisy_only: int) -> float:
     k = min(clean_only, noisy_only)
     tail = sum(math.comb(total, i) for i in range(k + 1)) / (2 ** total)
     return min(1.0, 2.0 * tail)
+
+
+def apply_holm_correction(rows: list[dict]) -> None:
+    """Apply Holm-Bonferroni step-down correction across all tests in-place."""
+    m = len(rows)
+    if m == 0:
+        return
+
+    order = sorted(range(m), key=lambda i: rows[i]["p_raw"])
+    running_max = 0.0
+    for rank, idx in enumerate(order):
+        adjusted = (m - rank) * rows[idx]["p_raw"]
+        running_max = min(1.0, max(running_max, adjusted))
+        rows[idx]["p_holm"] = round(running_max, 4)
+        rows[idx]["significant_005"] = running_max < 0.05
 
 
 def _is_intent_ok(rec: dict) -> bool:
@@ -76,7 +91,7 @@ def analyze_model(model_name: str, records: dict[tuple[int, str], dict]) -> list
             clean_pct = 100.0 * clean_ok / n
             noisy_pct = 100.0 * noisy_ok / n
             delta_pp = noisy_pct - clean_pct
-            p_val = mcnemar_exact_p(b_clean_only, c_noisy_only)
+            p_raw = mcnemar_exact_p(b_clean_only, c_noisy_only)
 
             results.append(
                 {
@@ -89,8 +104,10 @@ def analyze_model(model_name: str, records: dict[tuple[int, str], dict]) -> list
                     "delta_pp": round(delta_pp, 1),
                     "clean_only_ok": b_clean_only,
                     "noisy_only_ok": c_noisy_only,
-                    "p_value": round(p_val, 4),
-                    "significant_005": p_val < 0.05,
+                    "p_raw": p_raw,
+                    "p_value": round(p_raw, 4),
+                    "p_holm": 1.0,
+                    "significant_005": False,
                 }
             )
     return results
@@ -102,34 +119,41 @@ def main() -> None:
         raise SystemExit("results/ klasorunde hic .jsonl dosyasi bulunamadi.")
 
     all_rows: list[dict] = []
+    model_names: list[str] = []
     for path in files:
         good, _ = load_model_records(path)
-        model_rows = analyze_model(path.stem, good)
-        all_rows.extend(model_rows)
+        all_rows.extend(analyze_model(path.stem, good))
+        model_names.append(path.stem)
 
-        print(f"\n=== {path.stem} (Eslestirilmis McNemar Testi) ===")
+    apply_holm_correction(all_rows)
+
+    for model_name in model_names:
+        model_rows = [r for r in all_rows if r["model"] == model_name]
+        print(f"\n=== {model_name} (Eslestirilmis McNemar + Holm-Bonferroni, toplam {len(all_rows)} test) ===")
         print(
             f"{'Metrik':<11} | {'Varyant':<8} | {'N':>3} | {'Temiz%':>6} | "
-            f"{'Bozuk%':>6} | {'Fark':>6} | {'T>B':>3} | {'B>T':>3} | {'p':>6} | Sonuc"
+            f"{'Bozuk%':>6} | {'Fark':>6} | {'T>B':>3} | {'B>T':>3} | {'p':>6} | {'p_holm':>6} | Sonuc"
         )
-        print("-" * 92)
+        print("-" * 101)
         for r in model_rows:
             flag = "ANLAMLI (*)" if r["significant_005"] else "degil"
             print(
                 f"{r['metric']:<11} | {r['variant']:<8} | {r['pairs_n']:>3} | "
                 f"{r['clean_pct']:>6.1f} | {r['noisy_pct']:>6.1f} | {r['delta_pp']:>+6.1f} | "
-                f"{r['clean_only_ok']:>3} | {r['noisy_only_ok']:>3} | {r['p_value']:>6.4f} | {flag}"
+                f"{r['clean_only_ok']:>3} | {r['noisy_only_ok']:>3} | {r['p_value']:>6.4f} | "
+                f"{r['p_holm']:>6.4f} | {flag}"
             )
 
     if all_rows:
         fieldnames = [
             "model", "metric", "variant", "pairs_n", "clean_pct", "noisy_pct",
-            "delta_pp", "clean_only_ok", "noisy_only_ok", "p_value", "significant_005",
+            "delta_pp", "clean_only_ok", "noisy_only_ok", "p_value", "p_holm", "significant_005",
         ]
+        export_rows = [{k: r[k] for k in fieldnames} for r in all_rows]
         with OUT_CSV.open("w", newline="", encoding="utf-8") as f:
             writer = csv.DictWriter(f, fieldnames=fieldnames)
             writer.writeheader()
-            writer.writerows(all_rows)
+            writer.writerows(export_rows)
         print(f"\nIstatistik tablosu kaydedildi: {OUT_CSV}")
 
 
