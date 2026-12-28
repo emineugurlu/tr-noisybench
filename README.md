@@ -7,16 +7,30 @@ A robustness benchmark measuring how Turkish-specific text noise (ASCII folding,
 
 ## Quick Start
 
+## Quick Start
+
 ```bash
 pip install -r requirements.txt
+
+# 1) Download MASSIVE (tr-TR, test split) with Hugging Face metadata intact
+#    from [https://huggingface.co/datasets/AmazonScience/massive](https://huggingface.co/datasets/AmazonScience/massive)
+#    and save it to: data/raw/massive_tr_test.parquet
+
+# 2) Build the clean 300-row sample and matched 1,500-row V1 dataset
+python -m src.sample
+python -m src.build_dataset
+
+# 3) Run tests
 python -m pytest
+
+# 4) Evaluate, score, test significance, and plot
 python -m src.run_eval --provider gemini --model gemini-3.5-flash-lite --limit 0 --delay 4.2
 python -m src.score
 python -m src.stats
 python -m src.plot
 ```
 
-Set `GEMINI_API_KEY` and/or `GROQ_API_KEY` in a local `.env` file (excluded from git). Evaluations are fully resumable and stop safely on daily HTTP 429 limits. Use `--limit` with any multiple of 5 (e.g., `--limit 20`) for pilot runs.
+Set GEMINI_API_KEY and/or GROQ_API_KEY in a local .env file (excluded from git). Evaluations are fully resumable and stop safely on daily HTTP 429 limits. Use --limit with any multiple of 5 (e.g., --limit 20) for pilot runs.
 
 ## Design Notes
 
@@ -33,7 +47,7 @@ Set `GEMINI_API_KEY` and/or `GROQ_API_KEY` in a local `.env` file (excluded from
 
 ## Error Analysis: Why `clean` Slot Exact Match Plateaus (~53%)
 
-Inspecting the first 5 mismatched `clean` predictions from `gemini-3.5-flash-lite` shows that exact-match penalties stem from zero-shot annotation mismatches with MASSIVE rather than comprehension failures:
+In a small sample of 5 mismatches from `gemini-3.5-flash-lite`, errors came from annotation-style differences rather than misunderstanding; a larger analysis is pending:
 
 | ID | Intent | Utterance | Gold Slots | Predicted Slots | Error Type |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -59,6 +73,6 @@ For this reason, V1 focuses on paired relative drops (`noisy - clean`) under a f
 Related benchmarks and studies on Turkish LLM evaluation and noise robustness (not directly used as code dependencies):
 
 - **TurkBench:** Toraman et al., *TurkBench: A Benchmark for Evaluating Turkish Large Language Models*, EACL 2026 SIGTURK — [arXiv:2601.07020](https://arxiv.org/abs/2601.07020)
-- **WikiTypo:** Aliakbarzadeh, Flek & Karimi, *Exploring Robustness of Multilingual LLMs on Real-World Noisy Data* (2025) — [arXiv:2501.08322](https://arxiv.org/abs/2501.08322)
+**WikiTypo:** Aliakbarzadeh, Flek & Karimi, *Exploring Robustness of Multilingual LLMs on Real-World Noisy Data* (2025) — [arXiv:2501.08322](https://arxiv.org/abs/2501.08322). *(Includes **Turkish** among 6 languages using real-world typos mined from Wikipedia edit history on SNIPS, WikiANN, and XNLI. TR-NoisyBench differs by isolating 4 paired synthetic Turkish-specific noise types—`ascii`, `typo`, `spacing`, `casual`—on `MASSIVE` intent classification and JSON slot extraction with strict surface-denoising rules.)*
 - **MulTypo:** Zhao et al., *Evaluating Robustness of Large Language Models Against Multilingual Typographical Errors*, ACL 2026 — [arXiv:2510.09536](https://arxiv.org/abs/2510.09536)
 - **Noisy Instructions:** Wang et al., *Resilience of Large Language Models for Noisy Instructions*, Findings of EMNLP 2024 — [ACL Anthology](https://aclanthology.org/2024.findings-emnlp.697/) / [arXiv:2404.09754](https://arxiv.org/abs/2404.09754)
