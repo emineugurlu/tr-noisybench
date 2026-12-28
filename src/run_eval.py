@@ -125,9 +125,6 @@ def call_model(
                         wait_s = 10 * (attempt + 1)
                 else:
                     wait_s = 10 * (attempt + 1)
-                print(f"  [429 limit] {wait_s:.1f} sn beklenip tekrar denenecek...")
-                time.sleep(wait_s)
-                continue
                 if wait_s > 60:
                     raise RuntimeError(
                         f"HTTP 429: Gunluk/uzun limit ({wait_s:.0f} sn bekleme istendi)."
