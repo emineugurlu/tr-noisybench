@@ -13,7 +13,8 @@ V1 evaluation is currently running across free-tier APIs. Base dataset is [Amazo
 ```bash
 pip install -r requirements.txt
 
-# 1) Download MASSIVE (tr-TR, test split) with Hugging Face metadata intact
+# 1) Download MASSIVE (tr-TR, test split) with metadata intact
+python -m src.download
 #    from [https://huggingface.co/datasets/AmazonScience/massive](https://huggingface.co/datasets/AmazonScience/massive)
 #    and save it to: data/raw/massive_tr_test.parquet
 

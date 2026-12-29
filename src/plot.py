@@ -20,7 +20,7 @@ except ImportError as exc:
 
 from src.score import RESULTS_DIR, VARIANT_ORDER, load_model_records, normalize_slots
 
-OUT_PNG = Path("results/tr_noisybench_v1.png")
+OUT_PNG = Path("assets/tr_noisybench_v1.png")
 TARGET_COMMON_ROWS = 1500
 Z_95 = 1.959964
 COLORS = ["#2563EB", "#F59E0B", "#10B981", "#8B5CF6", "#EF4444"]
