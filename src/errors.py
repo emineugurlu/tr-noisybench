@@ -2,26 +2,9 @@ import argparse
 import json
 from pathlib import Path
 
-VARIANTS = ("ascii", "typo", "spacing", "casual")
+from src.score import RESULTS_DIR, VARIANT_ORDER, normalize_slots
 
-
-def tr_lower(text):
-    return str(text).replace("İ", "i").replace("I", "ı").lower().strip()
-
-
-def norm_slots(slots):
-    if not isinstance(slots, dict):
-        return {}
-    out = {}
-    for k, v in slots.items():
-        key = tr_lower(k)
-        if not key:
-            continue
-        vals = v if isinstance(v, (list, tuple)) else [v]
-        cleaned = sorted(tr_lower(x) for x in vals if str(x).strip())
-        if cleaned:
-            out[key] = cleaned
-    return out
+NOISY_VARIANTS = [v for v in VARIANT_ORDER if v != "clean"]
 
 
 def is_intent_ok(row):
@@ -29,7 +12,7 @@ def is_intent_ok(row):
 
 
 def is_slot_ok(row):
-    return bool(row.get("parsed_ok")) and norm_slots(row.get("pred_slots")) == norm_slots(row.get("gold_slots"))
+    return bool(row.get("parsed_ok")) and normalize_slots(row.get("pred_slots")) == normalize_slots(row.get("gold_slots"))
 
 
 def load_results(path):
@@ -70,7 +53,7 @@ def main():
     parser.add_argument("--out", default="results/error_examples.md")
     args = parser.parse_args()
 
-    result_files = sorted(Path("results").glob("*.jsonl"))
+    result_files = sorted(RESULTS_DIR.glob("*.jsonl"))
     if not result_files:
         print("No result files found in results/.")
         return
@@ -83,7 +66,7 @@ def main():
         print(f"\n=== {path.stem} ===")
         md_lines.append(f"\n## {path.stem}\n")
 
-        for variant in VARIANTS:
+        for variant in NOISY_VARIANTS:
             for metric, check in (("intent", is_intent_ok), ("slot_exact", is_slot_ok)):
                 broken = []
                 fixed = []
