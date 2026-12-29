@@ -70,9 +70,11 @@ For this reason, V1 focuses on paired relative drops (`noisy - clean`) under a f
 
 ## Related Work
 
-Related benchmarks and studies on Turkish LLM evaluation and noise robustness (not directly used as code dependencies):
+- **TurkBench** (Toraman et al., SIGTURK 2026, [arXiv:2601.07020](https://arxiv.org/abs/2601.07020)): a broad Turkish LLM benchmark; it does not target noisy input.
+- **WikiTypo** (Aliakbarzadeh et al., 2025, [arXiv:2501.08322](https://arxiv.org/abs/2501.08322)): real-world noise in several languages *including Turkish*, on smaller models.
+- **Cooper Stickland et al.** (EACL 2023, [arXiv:2210.04782](https://arxiv.org/abs/2210.04782)): real-world noise robustness *including Turkish*, on encoder models.
+- **MulTypo** (Zhao et al., ACL 2026, [arXiv:2510.09536](https://arxiv.org/abs/2510.09536)): keyboard-aware typos in 12 languages; Turkish is not among them.
+- **Wang et al.** (Findings of EMNLP 2024, [arXiv:2404.09754](https://arxiv.org/abs/2404.09754)): noisy instructions in English.
+- **MASSIVE** (FitzGerald et al., [arXiv:2204.08582](https://arxiv.org/abs/2204.08582)): the source of our utterances and labels.
 
-- **TurkBench:** Toraman et al., *TurkBench: A Benchmark for Evaluating Turkish Large Language Models*, EACL 2026 SIGTURK — [arXiv:2601.07020](https://arxiv.org/abs/2601.07020)
-**WikiTypo:** Aliakbarzadeh, Flek & Karimi, *Exploring Robustness of Multilingual LLMs on Real-World Noisy Data* (2025) — [arXiv:2501.08322](https://arxiv.org/abs/2501.08322). *(Includes **Turkish** among 6 languages using real-world typos mined from Wikipedia edit history on SNIPS, WikiANN, and XNLI. TR-NoisyBench differs by isolating 4 paired synthetic Turkish-specific noise types—`ascii`, `typo`, `spacing`, `casual`—on `MASSIVE` intent classification and JSON slot extraction with strict surface-denoising rules.)*
-- **MulTypo:** Zhao et al., *Evaluating Robustness of Large Language Models Against Multilingual Typographical Errors*, ACL 2026 — [arXiv:2510.09536](https://arxiv.org/abs/2510.09536)
-- **Noisy Instructions:** Wang et al., *Resilience of Large Language Models for Noisy Instructions*, Findings of EMNLP 2024 — [ACL Anthology](https://aclanthology.org/2024.findings-emnlp.697/) / [arXiv:2404.09754](https://arxiv.org/abs/2404.09754)
+TR-NoisyBench complements these with a paired, Turkish-specific comparison of recent LLMs on intent and slot extraction, broken down by noise type.
