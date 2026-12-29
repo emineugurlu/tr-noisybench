@@ -1,5 +1,7 @@
 # TR-NoisyBench
 
+[https://github.com/emineugurlu/tr-noisybench/actions/workflows/tests.yml/badge.svg]
+
 A robustness benchmark measuring how Turkish-specific text noise (ASCII folding, typos, abbreviations, spacing errors) affects modern LLMs on intent classification and slot extraction.
 
 - **Status:** V1 evaluation in progress (paired runs across free-tier APIs)
