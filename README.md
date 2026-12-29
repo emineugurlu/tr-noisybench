@@ -9,7 +9,6 @@ A robustness benchmark measuring how Turkish-specific text noise (ASCII folding,
 
 ## Quick Start
 
-## Quick Start
 
 ```bash
 pip install -r requirements.txt
