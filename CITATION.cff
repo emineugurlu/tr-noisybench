@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this benchmark or code in your work, please cite it using the metadata below."
+title: "TR-NoisyBench"
+authors:
+  - family-names: "Uğurlu"
+    given-names: "Emine"
+type: software
+license: MIT
+repository-code: "https://github.com/emineugurlu/tr-noisybench"
+url: "https://github.com/emineugurlu/tr-noisybench"
+keywords:
+  - turkish
+  - nlp
+  - llm-evaluation
+  - robustness
+  - intent-classification
+  - slot-extraction
