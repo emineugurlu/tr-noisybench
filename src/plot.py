@@ -74,6 +74,12 @@ def main() -> None:
 
     models = sorted(model_data.keys())
     common_keys = set.intersection(*(set(model_data[m].keys()) for m in models))
+    complete_ids = {
+        uid
+        for uid in {k[0] for k in common_keys}
+        if all((uid, v) in common_keys for v in VARIANT_ORDER)
+    }
+    common_keys = {k for k in common_keys if k[0] in complete_ids}
     if not common_keys:
         raise SystemExit("Modeller arasinda hic ortak tamamlanan (id, variant) kaydi yok.")
 
