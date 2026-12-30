@@ -15,8 +15,6 @@ pip install -r requirements.txt
 
 # 1) Download MASSIVE (tr-TR, test split) with metadata intact
 python -m src.download
-#    from [https://huggingface.co/datasets/AmazonScience/massive](https://huggingface.co/datasets/AmazonScience/massive)
-#    and save it to: data/raw/massive_tr_test.parquet
 
 # 2) Build the clean 300-row sample and matched 1,500-row V1 dataset
 python -m src.sample
@@ -52,7 +50,7 @@ For significance, `src/stats.py` runs exact two-sided McNemar tests comparing ea
 
 `src/plot.py` plots common completed `(id, variant)` pairs with 95% Wilson confidence intervals for intent accuracy and slot exact match. Plots stay marked Preliminary until all 1,500 rows are done.
 
-## Why clean slot exact match sits around 53%
+## Why clean slot exact match is low
 
 Looking at 5 mismatches from `gemini-3.5-flash-lite`, the gap mostly came from annotation-style differences rather than the model misunderstanding the sentence:
 
