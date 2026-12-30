@@ -8,8 +8,8 @@ If you want to run TR-NoisyBench V1 on another model and share the results:
    ```bash
    python -m src.run_eval --provider <provider> --model <model_name> --limit 0
 
-1. Run python -m pytest to make sure nothing broke.
+4. Run python -m pytest to make sure nothing broke.
 
-2. Open a PR with your output file (results/<provider>_<model>.jsonl) and a short note about any errors or rate-limit quirks you hit.
+5. Open a PR with your output file (`results/<provider>_<model>.jsonl`) and a short note about any errors or rate-limit quirks you hit.
 
-3. Please keep temperature=0 and don't commit .env or API keys.
+6. Please keep temperature=0 and don't commit .env or API keys.
